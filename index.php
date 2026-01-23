@@ -1,17 +1,22 @@
 <?php
+$error = '';
 $result = []; // Array to store the outputted URL
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // Get the URL from the form
-    $url = $_POST['url'];
+      
+    // Get URL from the form, then Validate and sanitize the input URL Field for URLS only
+    $domain = trim($_POST['url']);
+    $domain = preg_replace('#^https?://#', '', $domain);
 
-    // Test protocol (http:// or https://)
-    if ( !preg_match('#^https?://#', $url)) {
-        $url = 'https://' . $url;
+    // Validate domain format
+    if ( !preg_match('/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/', $domain) || !checkdnsrr($domain, "A")) {
+        $error = '"' . htmlspecialchars($domain) . '"is not a valid domain name. Please Enter ( example.com )"';    
+    } else { 
+        $url = 'https://' . $domain;
+        $result['url'] = $url; 
+    }  
+         
     }
-
-    $result['url'] = $url;
-}
 ?>
 
 <!DOCTYPE html>
@@ -23,14 +28,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body>
     <form method="POST" class="form">
-        <input type="text" name="url" placeholder="https://example.com" required>
+        <input  type="text"
+            name="url"
+            placeholder="example.com"
+            pattern="^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
+            title="Enter a valid domain like example.com"
+            value="<?php echo htmlspecialchars($_POST['url'] ?? ''); ?>"
+            required>
         <button type="submit">Check Website</button>
     </form>
 
     <?php 
-
+    if ( $error ) {
+       echo $error;
+    }
     if ( !empty($result['url'])) {
-        echo "<p>You entered: " . htmlspecialchars($result['url']) . "</p>";
+       echo "<p>You entered: " . htmlspecialchars($result['url']) . "</p>";;
     }
     ?>
 </body>
